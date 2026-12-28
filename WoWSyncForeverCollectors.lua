@@ -114,8 +114,11 @@ S.collectors.equipment = function()
                 else issues[#issues + 1] = label .. " identity pending" end
                 local link = F.Read(label .. " link", itemAPI.GetItemLink, 1, "string", issues, location)
                 local reference = link and link:match("(item:[^|]+)")
-                if reference and not reference:match("^item:%d+[%d:%-]*$") then reference = nil end
-                local linkID = reference and tonumber(reference:match("^item:(%d+)"))
+                local digits, suffix; if reference then digits, suffix = reference:match("^item:(%d+)(.*)$") end
+                local linkID = digits and tonumber(digits) or nil
+                if not reference or #reference > 512 or reference:find("[%c|]") or not linkID or linkID <= 0 or (suffix ~= "" and suffix:sub(1, 1) ~= ":") then
+                    reference, linkID = nil, nil
+                end
                 if linkID and linkID > 0 and (not item.itemID or linkID == item.itemID) then
                     item.itemString, item.itemID = reference, linkID
                     F.ParseItemString(item, reference)
