@@ -6,9 +6,10 @@ local S, F = addon.Sync, addon.Forever
 local function Field(object, key) return function() return object[key] end end
 local function ItemReference(link, id)
     local ref = link and link:match("(item:[^|]+)")
-    if not ref or not ref:match("^item:%d+[%d:%-]*$") then return nil end
-    local linkID = tonumber(ref:match("^item:(%d+)"))
-    if not linkID or linkID <= 0 or id and id ~= linkID then return nil end
+    if not ref or #ref > 512 or ref:find("[%c|]") then return nil end
+    local digits, suffix = ref:match("^item:(%d+)(.*)$")
+    local linkID = digits and tonumber(digits) or nil
+    if not linkID or linkID <= 0 or (suffix ~= "" and suffix:sub(1, 1) ~= ":") or (id and id ~= linkID) then return nil end
     return ref, linkID
 end
 

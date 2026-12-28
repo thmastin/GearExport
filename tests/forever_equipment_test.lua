@@ -74,7 +74,7 @@ return function(S, check, equal, advance)
     data = S.collectors.equipment()
     equal(data.slots[5].itemString, nil, "inconsistent identity rejects variant")
     equal(data.slots[5].itemID, 900001, "independent location ID preserved")
-    C_Item.GetItemLink = function() return "item:900001:garbage" end
+    C_Item.GetItemLink = function() return "item:900001garbage" end
     data = S.collectors.equipment()
     equal(data.slots[5].itemString, nil, "malformed item string is not truncated into an identity")
     C_PaperDollInfo.GetInventorySlotInfoForInvSlot = function(slot) return slot + 1 end
@@ -118,5 +118,19 @@ return function(S, check, equal, advance)
             "real level-6 equipment row matches: " .. slot)
     end
     equal(meta.completeness, "partial", "real equipment coverage remains partial")
+    -- Opaque Forever item payloads (non-numeric variant fields) are preserved when framing and base ID validate.
+    local opaqueRef = "item:253885::::::::31:1490::11:1:Player-7055-00A71580::::::"
+    C_Item = {
+        DoesItemExist = function(location) return location.slot == 6 end,
+        GetItemID = function() return 253885 end,
+        GetItemLink = function() return "|cff1eff00|H" .. opaqueRef .. "|h[Novice Arcanist Sash]|h|r" end,
+        GetCurrentItemLevel = function() return 15 end,
+        GetItemInfo = function() return "Novice Arcanist Sash", nil, 2, 15, 10 end,
+        GetItemStats = function() error("must not query unverified stat semantics") end,
+    }
+    local opaqueData, opaqueMeta = S.collectors.equipment()
+    equal(opaqueData.slots[6].itemString, opaqueRef, "opaque Forever equipment link payload is preserved")
+    equal(opaqueData.slots[6].itemID, 253885, "opaque Forever equipment link base ID is preserved")
+    check(not (opaqueMeta.reason or ""):find("link identity unavailable", 1, true), "valid opaque equipment link does not report link identity failure")
     C_Item, C_PaperDollInfo, ItemLocation, issecretvalue = itemAPI, paperAPI, locations, restricted
 end
